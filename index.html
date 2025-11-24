@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>너구리 사과 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+        .login-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .game-container {
+            text-align: center;
+        }
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .info-item {
+            background: #f0f0f0;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        canvas {
+            border: 4px solid #333;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto 20px;
+            background: #2d3748;
+        }
+        .leaderboard {
+            margin-top: 30px;
+        }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .leaderboard th {
+            background: #667eea;
+            color: white;
+        }
+        .leaderboard tr:hover {
+            background: #f5f5f5;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .button-group button {
+            flex: 1;
+        }
+        .secondary-btn {
+            background: #6c757d;
+        }
+        .error-message {
+            color: #dc3545;
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 로그인 화면 -->
+        <div id="loginScreen" class="screen active">
+            <h1>🦝 너구리 사과 게임</h1>
+            <div class="login-form">
+                <div class="form-group">
+                    <label for="playerName">이름</label>
+                    <input type="text" id="playerName" placeholder="이름을 입력하세요">
+                </div>
+                <div class="form-group">
+                    <label for="studentId">학번</label>
+                    <input type="text" id="studentId" placeholder="학번을 입력하세요">
+                </div>
+                <button onclick="startGame()">게임 시작</button>
+                <div id="loginError" class="error-message"></div>
+            </div>
+        </div>
+
+        <!-- 게임 화면 -->
+        <div id="gameScreen" class="screen">
+            <h1>🦝 너구리 사과 게임</h1>
+            <div class="game-container">
+                <div class="game-info">
+                    <div class="info-item">⭐ 레벨: <span id="level">1</span></div>
+                    <div class="info-item">🏆 점수: <span id="score">0</span></div>
+                    <div class="info-item">❤️ 생명: <span id="lives">3</span></div>
+                    <div class="info-item">🍎 남은 과일: <span id="fruits">7</span></div>
+                </div>
+                <canvas id="gameCanvas" width="600" height="600"></canvas>
+                <div class="button-group">
+                    <button class="secondary-btn" onclick="pauseGame()">일시정지</button>
+                    <button class="secondary-btn" onclick="endGame()">게임 종료</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 순위표 화면 -->
+        <div id="leaderboardScreen" class="screen">
+            <h1>🏆 순위표</h1>
+            <div class="leaderboard">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>이름</th>
+                            <th>학번</th>
+                            <th>점수</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                    </tbody>
+                </table>
+            </div>
+            <div class="button-group">
+                <button onclick="showLogin()">다시 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase 설정 (본인의 Firebase 설정으로 교체하세요)
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getFirestore, collection, addDoc, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const firebaseConfig = {
+             apiKey: "AIzaSyAUutp-JPKbp9xaL0v6ww1rISvE3iLkbp0",
+  authDomain: "racoon-dc1ad.firebaseapp.com",
+  databaseURL: "https://racoon-dc1ad-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "racoon-dc1ad",
+  storageBucket: "racoon-dc1ad.firebasestorage.app",
+  messagingSenderId: "24279098496",
+  appId: "1:24279098496:web:3802481863af7d28eb3265"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // 전역 변수
+        let playerData = {};
+        let gameState = {
+            level: 1,
+            score: 0,
+            lives: 3,
+            fruits: 7,
+            isPaused: false,
+            isGameOver: false
+        };
+
+        let canvas, ctx;
+        let raccoon = { x: 1, y: 1 };
+        let grid = [];
+        const GRID_SIZE = 13;
+        const CELL_SIZE = 45;
+
+        window.startGame = function() {
+            const name = document.getElementById('playerName').value.trim();
+            const studentId = document.getElementById('studentId').value.trim();
+            const errorDiv = document.getElementById('loginError');
+
+            if (!name || !studentId) {
+                errorDiv.textContent = '이름과 학번을 모두 입력해주세요.';
+                return;
+            }
+
+            playerData = { name, studentId };
+            errorDiv.textContent = '';
+            showScreen('gameScreen');
+            initGame();
+        };
+
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+
+            gameState = {
+                level: 1,
+                score: 0,
+                lives: 3,
+                fruits: 7,
+                isPaused: false,
+                isGameOver: false
+            };
+
+            raccoon = { x: 1, y: 1 };
+            generateLevel();
+            updateUI();
+            draw();
+
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        function generateLevel() {
+            grid = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(0));
+
+            // 벽 생성
+            for (let i = 0; i < GRID_SIZE; i++) {
+                grid[0][i] = 1;
+                grid[GRID_SIZE-1][i] = 1;
+                grid[i][0] = 1;
+                grid[i][GRID_SIZE-1] = 1;
+            }
+
+            // 과일과 꽃 랜덤 배치
+            let fruitsPlaced = 0;
+            let flowersPlaced = 0;
+
+            while (fruitsPlaced < 7 || flowersPlaced < 10) {
+                const x = Math.floor(Math.random() * (GRID_SIZE - 2)) + 1;
+                const y = Math.floor(Math.random() * (GRID_SIZE - 2)) + 1;
+
+                if (grid[y][x] === 0 && (x !== 1 || y !== 1)) {
+                    if (fruitsPlaced < 7) {
+                        grid[y][x] = 2; // 과일
+                        fruitsPlaced++;
+                    } else if (flowersPlaced < 10) {
+                        grid[y][x] = 3; // 꽃
+                        flowersPlaced++;
+                    }
+                }
+            }
+
+            gameState.fruits = 7;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#90EE90';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 그리드 그리기
+            for (let y = 0; y < GRID_SIZE; y++) {
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    const cellX = x * CELL_SIZE;
+                    const cellY = y * CELL_SIZE;
+
+                    if (grid[y][x] === 1) {
+                        ctx.fillStyle = '#8B4513';
+                        ctx.fillRect(cellX, cellY, CELL_SIZE, CELL_SIZE);
+                    } else if (grid[y][x] === 2) {
+                        ctx.font = '30px Arial';
+                        ctx.fillText('🍎', cellX + 7, cellY + 33);
+                    } else if (grid[y][x] === 3) {
+                        ctx.font = '30px Arial';
+                        ctx.fillText('🌹', cellX + 7, cellY + 33);
+                    }
+                }
+            }
+
+            // 너구리 그리기
+            ctx.font = '35px Arial';
+            ctx.fillText('🦝', raccoon.x * CELL_SIZE + 5, raccoon.y * CELL_SIZE + 35);
+        }
+
+        function handleKeyPress(e) {
+            if (gameState.isPaused || gameState.isGameOver) return;
+
+            let newX = raccoon.x;
+            let newY = raccoon.y;
+
+            if (e.key === 'ArrowUp') newY--;
+            else if (e.key === 'ArrowDown') newY++;
+            else if (e.key === 'ArrowLeft') newX--;
+            else if (e.key === 'ArrowRight') newX++;
+            else return;
+
+            e.preventDefault();
+
+            if (grid[newY][newX] === 1) return; // 벽
+
+            if (grid[newY][newX] === 2) {
+                gameState.score += 10;
+                gameState.fruits--;
+                grid[newY][newX] = 0;
+
+                if (gameState.fruits === 0) {
+                    levelComplete();
+                }
+            } else if (grid[newY][newX] === 3) {
+                gameState.lives--;
+                grid[newY][newX] = 0;
+
+                if (gameState.lives === 0) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            raccoon.x = newX;
+            raccoon.y = newY;
+
+            updateUI();
+            draw();
+        }
+
+        function levelComplete() {
+            gameState.level++;
+            gameState.score += 50;
+            raccoon = { x: 1, y: 1 };
+            generateLevel();
+            updateUI();
+            draw();
+        }
+
+        async function gameOver() {
+            gameState.isGameOver = true;
+            document.removeEventListener('keydown', handleKeyPress);
+
+            try {
+                await addDoc(collection(db, 'scores'), {
+                    name: playerData.name,
+                    studentId: playerData.studentId,
+                    score: gameState.score,
+                    level: gameState.level,
+                    timestamp: new Date()
+                });
+            } catch (error) {
+                console.error('점수 저장 오류:', error);
+            }
+
+            await loadLeaderboard();
+            showScreen('leaderboardScreen');
+        }
+
+        async function loadLeaderboard() {
+            try {
+                const q = query(collection(db, 'scores'), orderBy('score', 'desc'), limit(10));
+                const querySnapshot = await getDocs(q);
+                
+                const tbody = document.getElementById('leaderboardBody');
+                tbody.innerHTML = '';
+
+                let rank = 1;
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${rank++}</td>
+                        <td>${data.name}</td>
+                        <td>${data.studentId}</td>
+                        <td>${data.score}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('순위 로드 오류:', error);
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('lives').textContent = gameState.lives;
+            document.getElementById('fruits').textContent = gameState.fruits;
+        }
+
+        window.pauseGame = function() {
+            gameState.isPaused = !gameState.isPaused;
+            const btn = event.target;
+            btn.textContent = gameState.isPaused ? '계속하기' : '일시정지';
+        };
+
+        window.endGame = function() {
+            gameOver();
+        };
+
+        window.showLogin = function() {
+            showScreen('loginScreen');
+            document.getElementById('playerName').value = '';
+            document.getElementById('studentId').value = '';
+        };
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
